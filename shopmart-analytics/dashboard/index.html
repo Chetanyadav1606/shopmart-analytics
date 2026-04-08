@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShopMart Analytics · Intelligence Dashboard</title>
+  <meta name="description" content="Dynamic e-commerce analytics with year filtering, RFM segmentation, market basket analysis and real-time insights." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ── FILTER DRAWER (slides from right) ───────────────── -->
+<div class="drawer-overlay" id="drawerOverlay"></div>
+<div class="filter-drawer" id="filterDrawer">
+  <div class="drawer-header">
+    <h3>⚙️ Advanced Filters</h3>
+    <button class="drawer-close" id="drawerClose">✕</button>
+  </div>
+
+  <div class="drawer-section">
+    <div class="drawer-section-title">📁 Categories</div>
+    <div class="check-grid" id="categoryChecks">
+      <label class="check-pill" data-cat="electronics">
+        <input type="checkbox" value="electronics" checked />
+        <span class="check-icon">📱</span> Electronics
+      </label>
+      <label class="check-pill" data-cat="clothing">
+        <input type="checkbox" value="clothing" checked />
+        <span class="check-icon">👕</span> Clothing
+      </label>
+      <label class="check-pill" data-cat="home">
+        <input type="checkbox" value="home" checked />
+        <span class="check-icon">🏠</span> Home &amp; Kitchen
+      </label>
+      <label class="check-pill" data-cat="books">
+        <input type="checkbox" value="books" checked />
+        <span class="check-icon">📚</span> Books
+      </label>
+      <label class="check-pill" data-cat="beauty">
+        <input type="checkbox" value="beauty" checked />
+        <span class="check-icon">💄</span> Beauty
+      </label>
+    </div>
+  </div>
+
+  <div class="drawer-section">
+    <div class="drawer-section-title">🏷️ Brands</div>
+    <div class="check-grid" id="brandChecks">
+      <label class="check-pill"><input type="checkbox" value="apple" checked /><span>🍎</span> Apple</label>
+      <label class="check-pill"><input type="checkbox" value="samsung" checked /><span>📡</span> Samsung</label>
+      <label class="check-pill"><input type="checkbox" value="dell" checked /><span>💻</span> Dell</label>
+      <label class="check-pill"><input type="checkbox" value="hp" checked /><span>🖥</span> HP</label>
+      <label class="check-pill"><input type="checkbox" value="sony" checked /><span>🎧</span> Sony</label>
+      <label class="check-pill"><input type="checkbox" value="asus" checked /><span>🎮</span> ASUS</label>
+      <label class="check-pill"><input type="checkbox" value="bose" checked /><span>🔊</span> Bose</label>
+      <label class="check-pill"><input type="checkbox" value="oneplus" checked /><span>📲</span> OnePlus</label>
+      <label class="check-pill"><input type="checkbox" value="nike" checked /><span>👟</span> Nike</label>
+      <label class="check-pill"><input type="checkbox" value="adidas" checked /><span>🏃</span> Adidas</label>
+      <label class="check-pill"><input type="checkbox" value="wakefit" checked /><span>🛏</span> Wakefit</label>
+      <label class="check-pill"><input type="checkbox" value="urban ladder" checked /><span>🛋</span> Urban Ladder</label>
+      <label class="check-pill"><input type="checkbox" value="philips" checked /><span>⚡</span> Philips</label>
+      <label class="check-pill"><input type="checkbox" value="ikea" checked /><span>🪑</span> IKEA</label>
+      <label class="check-pill"><input type="checkbox" value="penguin" checked /><span>📖</span> Penguin</label>
+      <label class="check-pill"><input type="checkbox" value="mamaearth" checked /><span>🌿</span> Mamaearth</label>
+    </div>
+  </div>
+
+  <div class="drawer-footer">
+    <button class="btn-reset" id="resetFilters">↺ Reset All</button>
+    <button class="btn-apply" id="applyFilters">Apply Filters</button>
+  </div>
+</div>
+
+<!-- ── SIDEBAR ──────────────────────────────────────────── -->
+<aside class="sidebar">
+  <div class="logo">
+    <span class="logo-icon">🛒</span>
+    <div>
+      <div class="logo-text">ShopMart</div>
+      <div class="logo-sub">Analytics v2</div>
+    </div>
+  </div>
+
+  <nav>
+    <a href="#kpis"            class="nav-item active"><span>📊</span><span class="nav-label">Overview</span></a>
+    <a href="#revenue"         class="nav-item"><span>📈</span><span class="nav-label">Revenue</span></a>
+    <a href="#products"        class="nav-item"><span>🏆</span><span class="nav-label">Products</span></a>
+    <a href="#customers"       class="nav-item"><span>👥</span><span class="nav-label">Customers</span></a>
+    <a href="#recommendations" class="nav-item"><span>🤝</span><span class="nav-label">Basket</span></a>
+    <a href="#payments"        class="nav-item"><span>💳</span><span class="nav-label">Payments</span></a>
+  </nav>
+
+  <div class="sidebar-bottom">
+    <div class="api-status" id="apiStatus">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="apiStatusText">Connecting…</span>
+    </div>
+  </div>
+</aside>
+
+<!-- ── MAIN ─────────────────────────────────────────────── -->
+<main class="main">
+
+  <!-- Top bar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <h1 class="topbar-title">Analytics Dashboard</h1>
+      <p class="topbar-subtitle">E-Commerce Intelligence · PostgreSQL + FastAPI</p>
+    </div>
+
+    <div class="topbar-controls">
+      <!-- Year pills -->
+      <div class="ctrl-group">
+        <span class="ctrl-label">📅 Year</span>
+        <div class="pill-group" id="yearPills">
+          <button class="pill active" data-year="all">All Time</button>
+          <button class="pill" data-year="2023">2023</button>
+          <button class="pill" data-year="2024">2024</button>
+        </div>
+      </div>
+
+      <!-- Top N pills -->
+      <div class="ctrl-group">
+        <span class="ctrl-label">📊 Show Top</span>
+        <div class="pill-group" id="topNPills">
+          <button class="pill" data-n="5">5</button>
+          <button class="pill active" data-n="10">10</button>
+          <button class="pill" data-n="15">15</button>
+          <button class="pill" data-n="20">20</button>
+        </div>
+      </div>
+
+      <button class="btn-filter-toggle" id="openDrawer">⚙️ Filters <span class="filter-badge" id="filterBadge"></span></button>
+      <button class="btn-refresh" id="refreshBtn" title="Refresh data">↻</button>
+    </div>
+  </header>
+
+  <!-- Active filter chips -->
+  <div class="chips-bar" id="chipsBar"></div>
+
+  <!-- ── KPI CARDS ─────────────────────────────────────── -->
+  <section id="kpis" class="section">
+    <div class="kpi-grid">
+      <div class="kpi-card glow-purple">
+        <div class="kpi-top"><span class="kpi-icon">💰</span><span class="kpi-trend" id="trend-revenue"></span></div>
+        <div class="kpi-value" id="kv-revenue">—</div>
+        <div class="kpi-label">Total Revenue</div>
+        <div class="kpi-spark" id="spark-revenue"></div>
+      </div>
+      <div class="kpi-card glow-blue">
+        <div class="kpi-top"><span class="kpi-icon">📦</span><span class="kpi-trend" id="trend-orders"></span></div>
+        <div class="kpi-value" id="kv-orders">—</div>
+        <div class="kpi-label">Total Orders</div>
+        <div class="kpi-spark" id="spark-orders"></div>
+      </div>
+      <div class="kpi-card glow-cyan">
+        <div class="kpi-top"><span class="kpi-icon">👤</span><span class="kpi-trend" id="trend-customers"></span></div>
+        <div class="kpi-value" id="kv-customers">—</div>
+        <div class="kpi-label">Unique Customers</div>
+        <div class="kpi-spark" id="spark-customers"></div>
+      </div>
+      <div class="kpi-card glow-green">
+        <div class="kpi-top"><span class="kpi-icon">🎯</span><span class="kpi-trend" id="trend-aov"></span></div>
+        <div class="kpi-value" id="kv-aov">—</div>
+        <div class="kpi-label">Avg Order Value</div>
+        <div class="kpi-spark" id="spark-aov"></div>
+      </div>
+      <div class="kpi-card glow-amber">
+        <div class="kpi-top"><span class="kpi-icon">📦</span><span class="kpi-trend positive" id="trend-delivered"></span></div>
+        <div class="kpi-value" id="kv-delivered">—</div>
+        <div class="kpi-label">Delivered Orders</div>
+        <div class="kpi-bar-wrap"><div class="kpi-bar" id="bar-delivered"></div></div>
+      </div>
+      <div class="kpi-card glow-pink">
+        <div class="kpi-top"><span class="kpi-icon">⭐</span><span class="kpi-trend positive">Top Quartile</span></div>
+        <div class="kpi-value" id="kv-rating">3.22</div>
+        <div class="kpi-label">Avg Product Rating</div>
+        <div class="star-row" id="starRow"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── REVENUE TREND ──────────────────────────────────── -->
+  <section id="revenue" class="section">
+    <div class="section-header">
+      <h2>Revenue Trend</h2>
+      <span class="section-badge">LAG() · Running Total</span>
+      <span class="section-note" id="revNote"></span>
+    </div>
+    <div class="chart-row">
+      <div class="chart-card wide">
+        <div class="chart-title">Monthly Revenue &amp; MoM Growth <span class="sql-tag">CTE + LAG()</span></div>
+        <canvas id="revenueChart" height="90"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Order Status Mix</div>
+        <canvas id="statusChart" height="200"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── TOP PRODUCTS ───────────────────────────────────── -->
+  <section id="products" class="section">
+    <div class="section-header">
+      <h2>Top Products</h2>
+      <span class="section-badge">RANK() · PARTITION BY</span>
+      <span class="section-note" id="prodNote"></span>
+    </div>
+    <div class="chart-row">
+      <div class="chart-card wide">
+        <div class="chart-title" id="prodChartTitle">Top Products by Revenue <span class="sql-tag">RANK() OVER (PARTITION BY category)</span></div>
+        <canvas id="topProductsChart" height="160"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Category Mix</div>
+        <canvas id="categoryChart" height="200"></canvas>
+      </div>
+    </div>
+    <div class="chart-row">
+      <div class="chart-card full">
+        <div class="chart-title">Product Revenue Table with Rankings</div>
+        <div id="productsTable" class="data-table-wrapper"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── CUSTOMER ───────────────────────────────────────── -->
+  <section id="customers" class="section">
+    <div class="section-header">
+      <h2>Customer Intelligence</h2>
+      <span class="section-badge">RFM · NTILE() · Cohort</span>
+    </div>
+    <div class="chart-row">
+      <div class="chart-card">
+        <div class="chart-title">RFM Segments <span class="sql-tag">NTILE(5) OVER</span></div>
+        <canvas id="rfmChart" height="210"></canvas>
+      </div>
+      <div class="chart-card wide">
+        <div class="chart-title">Segment Deep Dive</div>
+        <div id="rfmTable" class="data-table-wrapper"></div>
+      </div>
+    </div>
+    <div class="chart-row">
+      <div class="chart-card full">
+        <div class="chart-title">🏅 Top Customers by Lifetime Value</div>
+        <div id="topCustomersTable" class="data-table-wrapper"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── RECOMMENDATIONS ───────────────────────────────── -->
+  <section id="recommendations" class="section">
+    <div class="section-header">
+      <h2>Recommendation Engine</h2>
+      <span class="section-badge">Self-JOIN · Support/Lift</span>
+    </div>
+    <div class="chart-row">
+      <div class="chart-card full">
+        <div class="chart-title">Frequently Bought Together <span class="sql-tag">Self-JOIN + Association Rules</span></div>
+        <div id="basketTable" class="data-table-wrapper"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── PAYMENTS ───────────────────────────────────────── -->
+  <section id="payments" class="section">
+    <div class="section-header">
+      <h2>Payment Analytics</h2>
+      <span class="section-badge">FILTER() · GROUP BY</span>
+    </div>
+    <div class="chart-row">
+      <div class="chart-card">
+        <div class="chart-title">Payment Method Share</div>
+        <canvas id="paymentPieChart" height="210"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Success vs Failed Rates</div>
+        <canvas id="paymentBarChart" height="210"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">City Revenue Leaderboard <span class="sql-tag">RANK()</span></div>
+        <div id="cityTable" class="data-table-wrapper"></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
